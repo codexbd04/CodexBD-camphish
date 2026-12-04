@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-RENDER_URL="https://codexbd-camphish.onrender.com"
+RENDER_URL="https://YOUR-RENDER-APP.onrender.com"
 SESSION_KEY="codexbd-camphish-session"
 
 G="\033[1;32m"
@@ -15,10 +15,10 @@ HB_PID=""
 
 send_signal() {
     local action="$1"
-    curl -s -m 4 -X POST "${RENDER_URL}/api/session" \
+    curl -s -m 5 -X POST "${RENDER_URL}/api/session" \
         -H "Content-Type: application/json" \
         -H "x-session-key: ${SESSION_KEY}" \
-        -d "{\"action\":\"${action}\"}" > /dev/null 2>&1
+        -d "{\"action\":\"${action}\"}"
 }
 
 cleanup() {
@@ -27,7 +27,7 @@ cleanup() {
     if [ -n "$HB_PID" ]; then
         kill "$HB_PID" 2>/dev/null || true
     fi
-    send_signal "stop"
+    send_signal "stop" > /dev/null 2>&1
     if command -v termux-wake-unlock >/dev/null 2>&1; then
         termux-wake-unlock >/dev/null 2>&1 || true
     fi
@@ -74,34 +74,29 @@ if command -v termux-wake-lock >/dev/null 2>&1; then
 fi
 
 animate_loader "Connecting to Render session gateway..."
-send_signal "start"
+START_RES=$(send_signal "start")
+echo -e "${G}  [RESPONSE] START -> ${C}${START_RES:-NO_RESPONSE}${RST}"
 
 echo ""
 echo -e "${G}  ● LIVE STREAM URL : ${C}${RENDER_URL}${RST}"
 echo -e "${G}  ● SESSION STATUS  : ${G}ACTIVE (TERMUX SCREEN RUNNING)${RST}"
 echo -e "${Y}  ● AUTO-STOP RULE  : Closing Termux stops Telegram alerts${RST}"
 echo ""
-echo -e "${D}  Keep this Termux screen open. Press CTRL+C to stop.${RST}"
+echo -e "${D}  Live session & response monitor (Press CTRL+C to stop):${RST}"
 echo ""
 
 (
     while true; do
         sleep 5
-        send_signal "heartbeat"
+        HB_RES=$(send_signal "heartbeat")
+        TS=$(date "+%H:%M:%S")
+        if echo "$HB_RES" | grep -q '"ok":true'; then
+            echo -e "${G}[$TS] [RESPONSE] HEARTBEAT -> ${HB_RES}${RST}"
+        else
+            echo -e "${R}[$TS] [RESPONSE] HEARTBEAT FAILED -> ${HB_RES:-TIMEOUT}${RST}"
+        fi
     done
 ) &
 HB_PID=$!
 
-tick=0
-while true; do
-    tick=$((tick + 1))
-    dots=""
-    case $((tick % 4)) in
-        0) dots=".   " ;;
-        1) dots="..  " ;;
-        2) dots="... " ;;
-        3) dots="....";;
-    esac
-    printf "\r${G}[ACTIVE]${RST} Termux session alive ${C}%s${RST} | URL: ${G}%s${RST} " "$dots" "$RENDER_URL"
-    sleep 1
-done
+wait "$HB_PID"
