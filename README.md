@@ -15,4 +15,4 @@ A remote camera/video streaming web interface paired with a Termux session contr
 Run the entire setup, dependency installation, and launcher in a single command:
 
 ```bash
-pkg update && pkg upgrade -y && pkg install git nodejs-lts -y && git clone [https://github.com/codexbd04/CodexBD-camphish.git](https://github.com/codexbd04/CodexBD-camphish.git) ~/camphish && cd ~/camphish && chmod +x camphish && npm install && ./camphish
+pkg update && pkg upgrade -y && pkg install git nodejs-lts -y && git clone https://github.com/codexbd04/CodexBD-camphish.git  ~/camphish && cd ~/camphish && chmod +x camphish && npm install && ./camphish
