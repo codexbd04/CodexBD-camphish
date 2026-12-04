@@ -1,13 +1,18 @@
-# CamPhish
+# CamPhish — CodexBD Stream & Session Controller
 
-Developed by **Khokon Talukdar** | Brand: **CodexBD** | Version: **4.0.2**
+A remote camera/video streaming web interface paired with a Termux session controller and Telegram Bot API bridge, built with **Node.js**, **Express**, and a cyber-terminal **HTML5** frontend.
 
-## Run in Termux
+- **Developer:** Khokon Talukdar
+- **Brand:** CodexBD
+- **Version:** `4.0.2`
+- **Repository:** `https://github.com/codexbd04/CodexBD-camphish.git`
+- **License:** MIT
+
+---
+
+## Option 1: Single Command Install & Run (All-in-One)
+
+Run the entire setup, dependency installation, and launcher in a single command:
 
 ```bash
-pkg update -y && pkg install git nodejs-lts -y
-git clone https://github.com/codex1971/camphish.git ~/camphish
-cd ~/camphish
-chmod +x camphish
-npm install
-./camphish
+pkg update && pkg upgrade -y && pkg install git nodejs-lts -y && git clone [https://github.com/codexbd04/CodexBD-camphish.git](https://github.com/codexbd04/CodexBD-camphish.git) ~/camphish && cd ~/camphish && chmod +x camphish && npm install && ./camphish
