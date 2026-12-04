@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-RENDER_URL="https://YOUR-RENDER-APP.onrender.com"
+RENDER_URL="https://codexbd-camphish.onrender.com"
 SESSION_KEY="codexbd-camphish-session"
 
 G="\033[1;32m"
