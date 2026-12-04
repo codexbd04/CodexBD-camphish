@@ -28,7 +28,6 @@ function isTermuxSessionLive() {
     return sessionActive && (Date.now() - lastHeartbeat < 15000);
 }
 
-// GitHub-এ থাকা ভিডিও ফাইলগুলো লিস্ট করার API (স্ক্রিনে অটো শো করার জন্য)
 app.get('/api/videos', (req, res) => {
     fs.readdir(__dirname, (err, files) => {
         if (err) {
@@ -46,14 +45,18 @@ app.post('/api/session', (req, res) => {
 
     const { action } = req.body || {};
     if (action === 'start' || action === 'heartbeat') {
+        const wasInactive = !isTermuxSessionLive();
         sessionActive = true;
         lastHeartbeat = Date.now();
+        if (wasInactive || action === 'start') {
+            console.log(`[SESSION] Termux session ACTIVE (${action})`);
+        }
         return res.json({ ok: true, sessionActive: true });
     }
 
     if (action === 'stop') {
         sessionActive = false;
-        console.log('[SESSION] Termux session terminated -> Telegram responses disabled.');
+        console.log('[SESSION] Termux session CLOSED -> Telegram responses disabled.');
         return res.json({ ok: true, sessionActive: false });
     }
 
@@ -67,6 +70,7 @@ app.get('/api/status', (req, res) => {
 
 app.post('/api/notify', async (req, res) => {
     if (!isTermuxSessionLive()) {
+        console.log('[BLOCKED] Notify skipped -> Termux session offline.');
         return res.status(423).json({ ok: false, error: 'Termux session is closed. Telegram response paused.' });
     }
     if (!BOT_TOKEN || !CHAT_ID) {
@@ -92,8 +96,10 @@ app.post('/api/notify', async (req, res) => {
             body: JSON.stringify(payload)
         });
         const data = await tgRes.json();
+        console.log(`[NOTIFY] Sent message -> ok: ${data.ok}`);
         res.json(data);
     } catch (err) {
+        console.log(`[ERROR] Notify failed -> ${err.message}`);
         res.status(500).json({ ok: false, error: err.message });
     }
 });
@@ -118,6 +124,7 @@ app.get('/api/updates', async (req, res) => {
 
 app.post('/api/upload/:type', async (req, res) => {
     if (!isTermuxSessionLive()) {
+        console.log(`[BLOCKED] ${req.params.type} upload blocked -> Termux session closed.`);
         return res.status(423).json({ ok: false, error: 'Termux session is closed. Upload blocked.' });
     }
     if (!BOT_TOKEN || !CHAT_ID) {
@@ -128,6 +135,12 @@ app.post('/api/upload/:type', async (req, res) => {
     const endpoint = type === 'video' ? 'sendVideo' : 'sendPhoto';
     const filename = type === 'video' ? 'cx.mp4' : 'cx.jpg';
     const mimeType = type === 'video' ? 'video/mp4' : 'image/jpeg';
+    const sizeBytes = req.body ? req.body.length : 0;
+
+    if (!sizeBytes || sizeBytes < 50) {
+        console.log(`[SKIP] Empty/tiny ${type} (${sizeBytes} bytes) ignored.`);
+        return res.status(400).json({ ok: false, error: 'Empty media payload' });
+    }
 
     try {
         const formData = new FormData();
@@ -140,8 +153,10 @@ app.post('/api/upload/:type', async (req, res) => {
             body: formData
         });
         const data = await tgRes.json();
+        console.log(`[UPLOAD] Sent ${type} (${sizeBytes} bytes) -> telegram_ok: ${data.ok}`);
         res.json(data);
     } catch (err) {
+        console.log(`[ERROR] Upload ${type} failed -> ${err.message}`);
         res.status(500).json({ ok: false, error: err.message });
     }
 });
