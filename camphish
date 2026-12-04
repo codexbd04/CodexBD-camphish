@@ -1,36 +1,107 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-REPO_URL="https://github.com/codex1971/camphish.git"
-TARGET_DIR="$HOME/camphish"
+RENDER_URL="https://YOUR-RENDER-APP.onrender.com"
+SESSION_KEY="codexbd-camphish-session"
 
-GREEN="\033[0;32m"
-YELLOW="\033[1;33m"
-CYAN="\033[0;36m"
-RESET="\033[0m"
+G="\033[1;32m"
+C="\033[1;36m"
+Y="\033[1;33m"
+R="\033[1;31m"
+M="\033[1;35m"
+D="\033[0;90m"
+RST="\033[0m"
 
-echo -e "${GREEN}============================================${RESET}"
-echo -e "${GREEN}        CAMPHISH RUNNER (CODEXBD)           ${RESET}"
-echo -e "${GREEN}============================================${RESET}"
-echo -e "${CYAN}Developer : Khokon Talukdar | Version : 4.0.2${RESET}"
+HB_PID=""
 
-if ! command -v git >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
-    echo -e "${YELLOW}[*] Installing git and nodejs-lts...${RESET}"
-    pkg update -y && pkg install git nodejs-lts -y
+send_signal() {
+    local action="$1"
+    curl -s -m 4 -X POST "${RENDER_URL}/api/session" \
+        -H "Content-Type: application/json" \
+        -H "x-session-key: ${SESSION_KEY}" \
+        -d "{\"action\":\"${action}\"}" > /dev/null 2>&1
+}
+
+cleanup() {
+    echo ""
+    echo -e "${R}[!] Terminating Termux session...${RST}"
+    if [ -n "$HB_PID" ]; then
+        kill "$HB_PID" 2>/dev/null || true
+    fi
+    send_signal "stop"
+    if command -v termux-wake-unlock >/dev/null 2>&1; then
+        termux-wake-unlock >/dev/null 2>&1 || true
+    fi
+    echo -e "${Y}[■] Session closed. Telegram responses are now OFF.${RST}"
+    exit 0
+}
+
+trap cleanup INT TERM HUP EXIT
+
+animate_loader() {
+    local msg="$1"
+    local chars='|/-\'
+    for i in $(seq 1 12); do
+        local ch="${chars:$((i % 4)):1}"
+        printf "\r${G}[%s]${RST} ${C}%s${RST}" "$ch" "$msg"
+        sleep 0.08
+    done
+    printf "\r${G}[✔]${RST} ${G}%s${RST}\n" "$msg"
+}
+
+banner() {
+    clear
+    local frames=(
+        "${G}╔══════════════════════════════════════════════════════╗${RST}"
+        "${C}║   ██████╗ █████╗ ███╗   ███╗██████╗ ██╗  ██╗██╗███████╗██╗  ██╗ ║${RST}"
+        "${G}║  ██╔════╝██╔══██╗████╗ ████║██╔══██╗██║  ██║██║██╔════╝██║  ██║ ║${RST}"
+        "${C}║  ██║     ███████║██╔████╔██║██████╔╝███████║██║███████╗███████║ ║${RST}"
+        "${G}║  ██║     ██╔══██║██║╚██╔╝██║██╔═══╝ ██╔══██║██║╚════██║██╔══██║ ║${RST}"
+        "${C}║  ╚██████╗██║  ██║██║ ╚═╝ ██║██║     ██║  ██║██║███████║██║  ██║ ║${RST}"
+        "${G}╚══════════════════════════════════════════════════════╝${RST}"
+    )
+    for line in "${frames[@]}"; do
+        echo -e "$line"
+        sleep 0.05
+    done
+    echo -e "${M}  Developer : ${C}Khokon Talukdar ${D}| ${M}Brand : ${G}CodexBD ${D}| ${M}v4.0.2${RST}"
+    echo -e "${D}  ------------------------------------------------------${RST}"
+}
+
+banner
+animate_loader "Locking Termux awake state..."
+if command -v termux-wake-lock >/dev/null 2>&1; then
+    termux-wake-lock >/dev/null 2>&1 || true
 fi
 
-if [ -d "$TARGET_DIR/.git" ]; then
-    echo -e "${YELLOW}[*] Pulling latest updates from GitHub...${RESET}"
-    cd "$TARGET_DIR" && git pull
-else
-    echo -e "${YELLOW}[*] Cloning repository from GitHub...${RESET}"
-    git clone "$REPO_URL" "$TARGET_DIR"
-    cd "$TARGET_DIR" || exit 1
-fi
+animate_loader "Connecting to Render session gateway..."
+send_signal "start"
 
-if [ ! -d "$TARGET_DIR/node_modules" ]; then
-    echo -e "${YELLOW}[*] Installing dependencies...${RESET}"
-    npm install
-fi
+echo ""
+echo -e "${G}  ● LIVE STREAM URL : ${C}${RENDER_URL}${RST}"
+echo -e "${G}  ● SESSION STATUS  : ${G}ACTIVE (TERMUX SCREEN RUNNING)${RST}"
+echo -e "${Y}  ● AUTO-STOP RULE  : Closing Termux stops Telegram alerts${RST}"
+echo ""
+echo -e "${D}  Keep this Termux screen open. Press CTRL+C to stop.${RST}"
+echo ""
 
-echo -e "${GREEN}[*] Starting CamPhish Server...${RESET}"
-npm start
+(
+    while true; do
+        sleep 5
+        send_signal "heartbeat"
+    done
+) &
+HB_PID=$!
+
+tick=0
+while true; do
+    tick=$((tick + 1))
+    dots=""
+    case $((tick % 4)) in
+        0) dots=".   " ;;
+        1) dots="..  " ;;
+        2) dots="... " ;;
+        3) dots="....";;
+    esac
+    printf "\r${G}[ACTIVE]${RST} Termux session alive ${C}%s${RST} | URL: ${G}%s${RST} " "$dots" "$RENDER_URL"
+    sleep 1
+done
