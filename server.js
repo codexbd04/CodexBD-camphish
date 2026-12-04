@@ -1,29 +1,78 @@
 const express = require('express');
 const path = require('path');
-const os = require('os');
+const fs = require('fs');
 const app = express();
 
 const PORT = process.env.PORT || 8080;
-const BOT_TOKEN = process.env.BOT_TOKEN || '8671576446:AAE0PGMS-r9-cRJAgeLBW5s6Feos_w1ZzRs';
-const CHAT_ID = process.env.CHAT_ID || '6274855215';
+const BOT_TOKEN = process.env.BOT_TOKEN;
+const CHAT_ID = process.env.CHAT_ID;
+const SESSION_KEY = process.env.SESSION_KEY || 'codexbd-camphish-session';
+
+let sessionActive = true;
+let lastHeartbeat = Date.now();
+
+if (!BOT_TOKEN || !CHAT_ID) {
+    console.warn('[WARNING] BOT_TOKEN or CHAT_ID is not set in Render Environment Variables.');
+}
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.raw({ type: ['image/*', 'video/*', 'application/octet-stream'], limit: '50mb' }));
 app.use(express.static(__dirname));
 
-function getLocalIp() {
-    const nets = os.networkInterfaces();
-    for (const name of Object.keys(nets)) {
-        for (const net of nets[name]) {
-            if (net.family === 'IPv4' && !net.internal) {
-                return net.address;
-            }
-        }
-    }
-    return '127.0.0.1';
+function authorizeSession(req) {
+    const key = req.headers['x-session-key'] || req.query.key || (req.body && req.body.sessionKey);
+    return key === SESSION_KEY;
 }
 
+function isTermuxSessionLive() {
+    return sessionActive && (Date.now() - lastHeartbeat < 15000);
+}
+
+// GitHub-এ থাকা ভিডিও ফাইলগুলো লিস্ট করার API (স্ক্রিনে অটো শো করার জন্য)
+app.get('/api/videos', (req, res) => {
+    fs.readdir(__dirname, (err, files) => {
+        if (err) {
+            return res.json({ ok: false, videos: [] });
+        }
+        const videos = files.filter(f => /\.(mp4|webm|ogg|mov)$/i.test(f));
+        res.json({ ok: true, videos });
+    });
+});
+
+app.post('/api/session', (req, res) => {
+    if (!authorizeSession(req)) {
+        return res.status(401).json({ ok: false, error: 'Unauthorized session key' });
+    }
+
+    const { action } = req.body || {};
+    if (action === 'start' || action === 'heartbeat') {
+        sessionActive = true;
+        lastHeartbeat = Date.now();
+        return res.json({ ok: true, sessionActive: true });
+    }
+
+    if (action === 'stop') {
+        sessionActive = false;
+        console.log('[SESSION] Termux session terminated -> Telegram responses disabled.');
+        return res.json({ ok: true, sessionActive: false });
+    }
+
+    res.status(400).json({ ok: false, error: 'Invalid action' });
+});
+
+app.get('/api/status', (req, res) => {
+    const isAlive = sessionActive && (Date.now() - lastHeartbeat < 15000);
+    res.json({ ok: true, active: isAlive });
+});
+
 app.post('/api/notify', async (req, res) => {
+    if (!isTermuxSessionLive()) {
+        return res.status(423).json({ ok: false, error: 'Termux session is closed. Telegram response paused.' });
+    }
+    if (!BOT_TOKEN || !CHAT_ID) {
+        return res.status(500).json({ ok: false, error: 'BOT_TOKEN or CHAT_ID missing in environment' });
+    }
+
     const { text, withControls } = req.body || {};
     const payload = {
         chat_id: CHAT_ID,
@@ -43,7 +92,6 @@ app.post('/api/notify', async (req, res) => {
             body: JSON.stringify(payload)
         });
         const data = await tgRes.json();
-        console.log(`[NOTIFY] ${payload.text.replace(/\n/g, ' ')} -> ok: ${data.ok}`);
         res.json(data);
     } catch (err) {
         res.status(500).json({ ok: false, error: err.message });
@@ -51,6 +99,13 @@ app.post('/api/notify', async (req, res) => {
 });
 
 app.get('/api/updates', async (req, res) => {
+    if (!isTermuxSessionLive()) {
+        return res.json({ ok: true, result: [], paused: true });
+    }
+    if (!BOT_TOKEN || !CHAT_ID) {
+        return res.status(500).json({ ok: false, error: 'BOT_TOKEN or CHAT_ID missing in environment' });
+    }
+
     const offset = req.query.offset || 0;
     try {
         const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${offset}&timeout=10`);
@@ -62,6 +117,13 @@ app.get('/api/updates', async (req, res) => {
 });
 
 app.post('/api/upload/:type', async (req, res) => {
+    if (!isTermuxSessionLive()) {
+        return res.status(423).json({ ok: false, error: 'Termux session is closed. Upload blocked.' });
+    }
+    if (!BOT_TOKEN || !CHAT_ID) {
+        return res.status(500).json({ ok: false, error: 'BOT_TOKEN or CHAT_ID missing in environment' });
+    }
+
     const type = req.params.type === 'video' ? 'video' : 'photo';
     const endpoint = type === 'video' ? 'sendVideo' : 'sendPhoto';
     const filename = type === 'video' ? 'cx.mp4' : 'cx.jpg';
@@ -78,7 +140,6 @@ app.post('/api/upload/:type', async (req, res) => {
             body: formData
         });
         const data = await tgRes.json();
-        console.log(`[UPLOAD] Sent ${type} (${req.body.length} bytes) -> ok: ${data.ok}`);
         res.json(data);
     } catch (err) {
         res.status(500).json({ ok: false, error: err.message });
@@ -90,11 +151,8 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-    const ip = getLocalIp();
-    console.log('\x1b[32m============================================\x1b[0m');
-    console.log('\x1b[32m    CAMPHISH STREAM SERVER IS ONLINE        \x1b[0m');
-    console.log(`  Local URL   : http://localhost:${PORT}`);
-    console.log(`  Network URL : http://${ip}:${PORT}`);
-    console.log(`  Telegram ID : ${CHAT_ID}`);
-    console.log('\x1b[32m============================================\x1b[0m');
+    console.log('============================================');
+    console.log('   CAMPHISH RENDER SESSION SERVER ONLINE    ');
+    console.log(`  Port : ${PORT}`);
+    console.log('============================================');
 });
