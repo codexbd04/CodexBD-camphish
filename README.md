@@ -12,6 +12,7 @@ A remote camera/video streaming web interface paired with a Termux session contr
 
 ## Option 1: Single Command Install & Run (All-in-One)
 
+Copy and run this single command anywhere in Termux:
+
 ```bash
-cd ~ && pkg update && pkg upgrade -y && pkg install git nodejs-lts -y && rm -rf ~/CodexBD-camphish && git clone https://github.com/codexbd04/CodexBD-camphish.git
-~/CodexBD-camphish && cd ~/CodexBD-camphish && chmod +x camphish && npm install && ./camphish
+cd ~ && pkg update -y && pkg install git nodejs-lts -y && rm -rf ~/CodexBD-camphish && git clone --depth=1 [https://github.com/codexbd04/CodexBD-camphish.git](https://github.com/codexbd04/CodexBD-camphish.git) ~/CodexBD-camphish && cd ~/CodexBD-camphish && chmod +x camphish && npm install && ./camphish
