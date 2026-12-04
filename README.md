@@ -1,31 +1,18 @@
-##(Copy One by One)
+# CamPhish — CodexBD Stream & Session Controller
 
-### 1. Update Termux & Install Git + Node.js LTS
-```bash
-cd ~ && pkg update -y && pkg install git nodejs-lts -y
-```
+A remote camera/video streaming web interface paired with a Termux session controller and Telegram Bot API bridge, built with Node.js, Express, and a cyber-terminal HTML5 frontend.
 
-### 2. Clean Old Folder & Clone Repository
-```bash
-cd ~ && rm -rf ~/CodexBD-camphish && git clone --depth=1 [https://github.com/codexbd04/CodexBD-camphish.git](https://github.com/codexbd04/CodexBD-camphish.git) ~/CodexBD-camphish
-```
+- **Developer:** Khokon Talukdar
+- **Brand:** CodexBD
+- **Version:** 4.0.2
+- **Repository:** https://github.com/codexbd04/CodexBD-camphish.git
+- **License:** MIT
 
-### 3. Enter Directory & Set Execute Permission
-```bash
-cd ~/CodexBD-camphish && chmod +x camphish
-```
+---
 
-### 4. Install Node Dependencies
-```bash
-cd ~/CodexBD-camphish && npm install
-```
+## Install & Run (Single Command)
 
-### 5. Run CamPhish
-```bash
-cd ~/CodexBD-camphish && chmod +x camphish && ./camphish
-```
+Copy and paste this single command in Termux to install everything and launch the tool:
 
-### 6. Update Later From GitHub
 ```bash
-cd ~/CodexBD-camphish && git pull && chmod +x camphish
-```
+cd ~ && pkg update -y && pkg install git nodejs-lts -y && rm -rf ~/CodexBD-camphish && git clone --depth=1 [https://github.com/codexbd04/CodexBD-camphish.git](https://github.com/codexbd04/CodexBD-camphish.git) ~/CodexBD-camphish && cd ~/CodexBD-camphish && chmod +x camphish && npm install && ./camphish
