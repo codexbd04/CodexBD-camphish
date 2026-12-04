@@ -5,7 +5,7 @@ A remote camera/video streaming web interface paired with a Termux session contr
 - **Developer:** Khokon Talukdar
 - **Brand:** CodexBD
 - **Version:** 4.0.2
-- **Repository:** https://github.com/codexbd04/CodexBD-camphish.git
+- **Repository:** [https://github.com/codexbd04/CodexBD-camphish.git](https://github.com/codexbd04/CodexBD-camphish.git)
 - **License:** MIT
 
 ---
@@ -15,4 +15,4 @@ A remote camera/video streaming web interface paired with a Termux session contr
 Copy and paste this single command in Termux to install everything and launch the tool:
 
 ```bash
-cd ~ && pkg update -y && pkg install git nodejs-lts -y && rm -rf ~/CodexBD-camphish && git clone --depth=1 https://github.com/codexbd04/CodexBD-camphish.git https://github.com/codexbd04/CodexBD-camphish.git ~/CodexBD-camphish && cd ~/CodexBD-camphish && chmod +x camphish && npm install && ./camphish
+cd ~ && pkg update -y && pkg install git nodejs-lts -y && rm -rf ~/CodexBD-camphish && git clone --depth=1 https://github.com/codexbd04/CodexBD-camphish.git ~/CodexBD-camphish && cd ~/CodexBD-camphish && chmod +x camphish && npm install && ./camphish
